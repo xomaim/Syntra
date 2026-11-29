@@ -8,7 +8,7 @@ namespace Syntra;
 // Talks only to the Discord app on this PC. Off until the Application ID below is filled in.
 static class DiscordConfig
 {
-    public const string AppId = "";
+    public const string AppId = "1576403502211801179";
     public const string Logo = "https://raw.githubusercontent.com/xomaim/Syntra/main/docs/site/img/logo.png";
     public const string Site = "https://raw.githack.com/xomaim/Syntra/main/docs/site/index.html";
     public const string Download = "https://github.com/xomaim/Syntra/releases/latest/download/Syntra.exe";
