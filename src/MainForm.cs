@@ -31,6 +31,8 @@ class MainForm : Form
     DateTime cloudBeat;
     readonly System.Windows.Forms.Timer cloudTimer = new() { Interval = 1000 };
     LiveLink? live;
+    readonly DiscordPresence discord = new();
+    string fgName = "";
     string liveDevice = "";
     DateTime lastRemoteRefresh;
     RemoteServer? remote;
@@ -351,10 +353,12 @@ class MainForm : Form
             {
                 Native.GetWindowThreadProcessId(h, out var pid);
                 using var p = Process.GetProcessById((int)pid);
+                if (p.Id != Environment.ProcessId && !Hidden.Contains(p.ProcessName)) fgName = p.ProcessName;
                 if (S.GameProfiles.ContainsKey(p.ProcessName)) game = p.ProcessName;
             }
         }
         catch { }
+        UpdateDiscord();
         if (game != activeGame)
         {
             activeGame = game;
@@ -373,6 +377,14 @@ class MainForm : Form
         tray.ShowBalloonTip(3000, "Syntra updated", $"Restarting into {tag}…", ToolTipIcon.Info);
         await Task.Delay(1500);
         Updater.Restart(tray: !Visible);
+    }
+
+    void UpdateDiscord()
+    {
+        var L = ActiveLook;
+        string where = activeGame ?? (fgName.Length > 0 ? fgName : "Desktop");
+        string look = !S.Enabled ? "Colours off" : L.Name is { Length: > 0 } n && n != "Custom" && n != where ? $"{n} {L.Saturation:0}%" : $"{L.Saturation:0}%";
+        discord.Set(S.DiscordOn, "Push more colour", $"{where} · {look}");
     }
 
     void ShowFromTray() { Show(); WindowState = FormWindowState.Normal; Activate(); }
@@ -408,6 +420,7 @@ class MainForm : Form
         watch.Stop(); updateTimer.Stop(); applyTimer.Stop();
         remote?.Stop();
         cloudTimer.Stop();
+        discord.Stop();
         live?.Stop();
         try { Native.UnregisterHotKey(Handle, HotkeyId); } catch { }
         overlay?.Close();
@@ -509,6 +522,7 @@ class MainForm : Form
 
     static void CopyInto(Look from, Look to)
     {
+        if (!string.IsNullOrEmpty(from.Name)) to.Name = from.Name == "Custom" ? to.Name : from.Name;
         to.Saturation = from.Saturation; to.Vibrance = from.Vibrance; to.Brightness = from.Brightness;
         to.Contrast = from.Contrast; to.Gamma = from.Gamma; to.Temperature = from.Temperature;
         to.Highlights = from.Highlights; to.Shadows = from.Shadows; to.Blacks = from.Blacks; to.Whites = from.Whites;
@@ -1127,6 +1141,7 @@ class MainForm : Form
 
         var gen = Ui.Card();
         gen.Controls.Add(Ui.Toggle("Start Syntra when my PC starts", Startup.IsOn(), v => Startup.Set(v)));
+        gen.Controls.Add(Ui.Toggle("Show Syntra on my Discord profile", S.DiscordOn, v => { S.DiscordOn = v; S.Save(); UpdateDiscord(); }));
         gen.Controls.Add(Ui.Toggle("Update by itself", S.AutoUpdate, v => { S.AutoUpdate = v; S.Save(); }));
         gen.Controls.Add(Ui.Lbl($"Version {Updater.Current} · {Updater.LastStatus}", Theme.Body, Theme.Muted, Ui.PageW - 40));
         gen.Controls.Add(Ui.Btn("Check for updates now", async () =>

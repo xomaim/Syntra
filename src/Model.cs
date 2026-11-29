@@ -93,6 +93,7 @@ public class AppSettings
     public bool AutoUpdate { get; set; } = true;
     public bool TermsAccepted { get; set; }
     public bool RemoteOn { get; set; }
+    public bool DiscordOn { get; set; } = true;
 
     public static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Syntra");
     static string FilePath => Path.Combine(Dir, "settings.json");
