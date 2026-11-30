@@ -39,6 +39,7 @@ static class Theme
         new() { Name = "Crimson", Bg = "#090303", Side = "#0C0505", Card = "#160A0B", Hover = "#2A1214", Border = "#3A1A1D", Accent = "#FF4D5E", AccentText = "#1F0004" },
         new() { Name = "Forest", Bg = "#020704", Side = "#040A06", Card = "#09150D", Hover = "#12261A", Border = "#1A3524", Accent = "#3DDC84", AccentText = "#00170A" },
         new() { Name = "Sakura", Bg = "#0A0508", Side = "#0D060A", Card = "#180B12", Hover = "#2A1420", Border = "#3B1D2D", Accent = "#FF8FC7", AccentText = "#2A0016" },
+        new() { Name = "Christmas", Bg = "#030a06", Side = "#040d08", Card = "#0a1a10", Hover = "#14301f", Border = "#1f4630", Accent = "#e63946", AccentText = "#ffffff" },
         new() { Name = "Gold", Bg = "#080603", Side = "#0B0804", Card = "#16110A", Hover = "#271E10", Border = "#3A2C16", Accent = "#FFC94D", AccentText = "#241700" },
     };
 
@@ -330,14 +331,54 @@ class BgPanel : Panel
 {
     public int Tint;
     public BgPanel() { DoubleBuffered = true; SetStyle(ControlStyles.ResizeRedraw | ControlStyles.OptimizedDoubleBuffer, true); }
-    protected override void OnPaintBackground(PaintEventArgs e) { if (!Bg.Paint(e.Graphics, this, Tint)) base.OnPaintBackground(e); }
+    protected override void OnPaintBackground(PaintEventArgs e) { if (!Bg.Paint(e.Graphics, this, Tint)) base.OnPaintBackground(e); Snow.Draw(e.Graphics, this); }
 }
 
 class BgFlow : FlowLayoutPanel
 {
     public int Tint;
     public BgFlow() { DoubleBuffered = true; SetStyle(ControlStyles.ResizeRedraw | ControlStyles.OptimizedDoubleBuffer, true); }
-    protected override void OnPaintBackground(PaintEventArgs e) { if (!Bg.Paint(e.Graphics, this, Tint)) base.OnPaintBackground(e); }
+    protected override void OnPaintBackground(PaintEventArgs e) { if (!Bg.Paint(e.Graphics, this, Tint)) base.OnPaintBackground(e); Snow.Draw(e.Graphics, this); }
+}
+
+// Gentle snowfall behind the panels (Christmas mode). Flakes live in window coordinates,
+// so every background surface draws its own slice and they line up.
+static class Snow
+{
+    public static bool On;
+    struct Flake { public float X, Y, Size, Speed, Wobble; }
+    static readonly Flake[] flakes = Make();
+    static readonly DateTime t0 = DateTime.UtcNow;
+
+    static Flake[] Make()
+    {
+        var r = new Random(12);
+        var f = new Flake[120];
+        for (int i = 0; i < f.Length; i++)
+            f[i] = new Flake { X = (float)r.NextDouble(), Y = (float)r.NextDouble(), Size = 1.4f + (float)r.NextDouble() * 2.8f, Speed = .025f + (float)r.NextDouble() * .05f, Wobble = (float)(r.NextDouble() * 6.28) };
+        return f;
+    }
+
+    public static void Draw(Graphics g, Control c)
+    {
+        if (!On || Bg.Root == null || Bg.Root.IsDisposed) return;
+        var sz = Bg.Root.ClientSize;
+        Point off;
+        try { off = Bg.Root.PointToClient(c.PointToScreen(Point.Empty)); } catch { return; }
+        double t = (DateTime.UtcNow - t0).TotalSeconds;
+        var old = g.SmoothingMode;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        using var b = new SolidBrush(Color.White);
+        foreach (var f in flakes)
+        {
+            float y = (float)((f.Y + t * f.Speed) % 1.0) * (sz.Height + 10) - 5 - off.Y;
+            float x = (float)(f.X * sz.Width + Math.Sin(t * .7 + f.Wobble) * 16) - off.X;
+            if (x < -6 || y < -6 || x > c.Width + 6 || y > c.Height + 6) continue;
+            b.Color = Color.FromArgb((int)Math.Min(220, 70 + f.Size * 45), 255, 255, 255);
+            g.FillEllipse(b, x, y, f.Size, f.Size);
+        }
+        g.SmoothingMode = old;
+    }
 }
 
 class PageFlow : BgFlow
@@ -803,6 +844,23 @@ class LogoTile : Control
         using var tb = new SolidBrush(Theme.AccentText);
         var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         g.DrawString("S", f, tb, new RectangleF(0, 1, Width, Height), sf);
+        if (Snow.On) SantaHat(g, Width);
+    }
+
+    public static void SantaHat(Graphics g, int w)
+    {
+        float k = w / 40f;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        using var red = new SolidBrush(Color.FromArgb(214, 40, 57));
+        using var white = new SolidBrush(Color.White);
+        using var cone = new GraphicsPath();
+        cone.AddBezier(5 * k, 12 * k, 10 * k, 3 * k, 22 * k, -1 * k, 33 * k, 6 * k);
+        cone.AddLine(33 * k, 6 * k, 27 * k, 11 * k);
+        cone.AddLine(27 * k, 11 * k, 5 * k, 12 * k);
+        g.FillPath(red, cone);
+        using var brim = Gfx.Round(new RectangleF(2 * k, 9 * k, 27 * k, 6 * k), 3 * k);
+        g.FillPath(white, brim);
+        g.FillEllipse(white, 30 * k, 3 * k, 7 * k, 7 * k);
     }
 }
 

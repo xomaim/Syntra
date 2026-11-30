@@ -32,6 +32,25 @@ class MainForm : Form
     readonly System.Windows.Forms.Timer cloudTimer = new() { Interval = 1000 };
     LiveLink? live;
     readonly DiscordPresence discord = new();
+    readonly System.Windows.Forms.Timer snowTimer = new() { Interval = 50 };
+
+    static bool IsChristmasTime() { var d = DateTime.Now; return d.Month == 12 || (d.Month == 1 && d.Day <= 6); }
+
+    void UpdateSeason()
+    {
+        Snow.On = S.ChristmasMode ?? IsChristmasTime();
+        // the first time Christmas mode turns on each year, switch to the Christmas theme (you can change it back)
+        if (Snow.On && S.XmasThemeYear != DateTime.Now.Year && Theme.Current.Name is "Midnight" or "Graphite")
+        {
+            S.XmasThemeYear = DateTime.Now.Year;
+            var xmas = Theme.Presets.First(t => t.Name == "Christmas");
+            Theme.Use(xmas); S.AppTheme = Theme.Current.Clone(); S.Save();
+            ApplyThemeColours();
+        }
+        logo.Invalidate();
+        Invalidate(true);
+        if (Snow.On) snowTimer.Start(); else snowTimer.Stop();
+    }
     string fgName = "";
     string liveDevice = "";
     DateTime lastRemoteRefresh;
@@ -84,6 +103,14 @@ class MainForm : Form
 
         LoadBackground();
         ApplyThemeColours();
+        // snow only animates while the window is actually on screen
+        snowTimer.Tick += (_, _) =>
+        {
+            if (!Visible || WindowState == FormWindowState.Minimized) return;
+            currentControl?.Invalidate(false);
+            side.Invalidate(false); sideBottom.Invalidate(false);
+        };
+        UpdateSeason();
 
         saveDebounce.Tick += (_, _) => { saveDebounce.Stop(); S.Save(); };
         applyTimer.Tick += (_, _) =>
@@ -456,6 +483,7 @@ class MainForm : Form
         watch.Stop(); updateTimer.Stop(); applyTimer.Stop();
         remote?.Stop();
         cloudTimer.Stop();
+        snowTimer.Stop();
         discord.Stop();
         live?.Stop();
         try { Native.UnregisterHotKey(Handle, HotkeyId); } catch { }
@@ -1098,6 +1126,11 @@ class MainForm : Form
         dim.Released += () => { S.Save(); Invalidate(true); };
         bg.Controls.Add(dim);
         page.Controls.Add(bg);
+
+        var xmas = Ui.Card("Christmas mode", "Snow behind the panels and a Santa hat on the logo. Turns on by itself in December.");
+        xmas.Controls.Add(Ui.Toggle("Christmas mode", Snow.On, v => { S.ChristmasMode = v; S.Save(); UpdateSeason(); }));
+        xmas.Controls.Add(Ui.Btn("Use the Christmas theme", () => UseTheme(Theme.Presets.First(t => t.Name == "Christmas")), true));
+        page.Controls.Add(xmas);
 
         var win = Ui.Card("Window");
         var op = new DarkSlider("See-through window", 60, 100, S.WindowOpacity, 100, 400) { Format = v => $"{v:0}%" };

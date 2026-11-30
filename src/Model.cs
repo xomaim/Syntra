@@ -94,6 +94,8 @@ public class AppSettings
     public bool TermsAccepted { get; set; }
     public bool RemoteOn { get; set; }
     public bool DiscordOn { get; set; } = true;
+    public bool? ChristmasMode { get; set; }        // null = automatic (on in December)
+    public int XmasThemeYear { get; set; }          // the year we last switched you to the Christmas theme
 
     public static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Syntra");
     static string FilePath => Path.Combine(Dir, "settings.json");
