@@ -34,7 +34,7 @@ class MainForm : Form
     readonly DiscordPresence discord = new();
     readonly System.Windows.Forms.Timer snowTimer = new() { Interval = 50 };
 
-    static bool IsChristmasTime() { var d = DateTime.Now; return d.Month == 12 || (d.Month == 1 && d.Day <= 6); }
+    static bool IsChristmasTime() { var d = DateTime.Now; return d.Month == 12 || (d.Month == 11 && d.Day >= 30) || (d.Month == 1 && d.Day <= 6); }
 
     // Christmas mode is on for everyone from 1 December to 6 January and can't be switched off.
     // Your own theme is put away and given back automatically afterwards.

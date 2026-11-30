@@ -201,6 +201,6 @@ addEventListener("pointermove", e => {
   document.documentElement.style.setProperty("--my", e.clientY + "px");
 }, { passive: true });
 
-{ const d = new Date(); if (d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6)) document.body.classList.add("xmas"); document.querySelectorAll('img[src$="logo.png"]').forEach(i => i.src = "img/logo-xmas.png"); document.querySelector('link[rel="icon"]')?.setAttribute("href", "img/logo-xmas.png"); }
+{ const d = new Date(); if (d.getMonth() === 11 || (d.getMonth() === 10 && d.getDate() >= 30) || (d.getMonth() === 0 && d.getDate() <= 6)) document.body.classList.add("xmas"); document.querySelectorAll('img[src$="logo.png"]').forEach(i => i.src = "img/logo-xmas.png"); document.querySelector('link[rel="icon"]')?.setAttribute("href", "img/logo-xmas.png"); }
 load();
 }

@@ -1,7 +1,7 @@
 // Christmas snow: on from 1 December to 6 January. Light, and stops when the tab is hidden.
 (() => {
   const d = new Date();
-  if (!(d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6))) return;
+  if (!(d.getMonth() === 11 || (d.getMonth() === 10 && d.getDate() >= 30) || (d.getMonth() === 0 && d.getDate() <= 6))) return;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const c = document.createElement("canvas");
   c.setAttribute("aria-hidden", "true");
