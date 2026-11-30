@@ -201,5 +201,6 @@ addEventListener("pointermove", e => {
   document.documentElement.style.setProperty("--my", e.clientY + "px");
 }, { passive: true });
 
+{ const d = new Date(); if (d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6)) document.body.classList.add("xmas"); }
 load();
 }
