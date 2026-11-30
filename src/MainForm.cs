@@ -94,8 +94,8 @@ class MainForm : Form
                 remoteDirty = false; lastRemoteRefresh = DateTime.UtcNow;
                 if (currentPage is "Display" or "Hue changer" && Visible && Control.MouseButtons == MouseButtons.None) Show(currentPage);
             }
+            if (!dirty && !remoteDirty) applyTimer.Stop();   // sleep until the next change
         };
-        applyTimer.Start();
 
         tray.Icon = Icon;
         tray.Text = "Syntra";
@@ -205,6 +205,7 @@ class MainForm : Form
                 UpdateHueOverlay();
                 hueOverlay?.SetEffect(S.HueDegrees, S.HueSat / 100.0);
                 remoteDirty = true;
+                applyTimer.Start();
             }
         }
         catch { }
@@ -289,7 +290,7 @@ class MainForm : Form
     }
 
     // Slider moves only mark "dirty"; a 15 ms timer applies the newest value. Fast, never queues up.
-    void Changed() { dirty = true; if (!cloudApplying) cloudChanged = true; saveDebounce.Stop(); saveDebounce.Start(); }
+    void Changed() { dirty = true; applyTimer.Start(); if (!cloudApplying) cloudChanged = true; saveDebounce.Stop(); saveDebounce.Start(); }
 
     // Syntra Cloud: the website writes settings with by="web"; this PC applies them and reports its own changes back.
     async Task CloudTick()
@@ -337,7 +338,12 @@ class MainForm : Form
             }
         }
         catch { }
-        finally { cloudBusy = false; }
+        finally
+        {
+            cloudBusy = false;
+            // the live link delivers phone changes instantly, so the database check can be slow
+            cloudTimer.Interval = live?.Connected == true && !cloudChanged ? 15000 : 2000;
+        }
     }
 
     void ToggleEnabled() { S.Enabled = !S.Enabled; ApplyNow(); UpdateHueOverlay(); S.Save(); Refresh("Display"); }
@@ -387,7 +393,37 @@ class MainForm : Form
         discord.Set(S.DiscordOn, "Push more colour", $"{where} · {look}");
     }
 
-    void ShowFromTray() { Show(); WindowState = FormWindowState.Normal; Activate(); }
+    [System.Runtime.InteropServices.DllImport("psapi.dll")] static extern bool EmptyWorkingSet(IntPtr process);
+
+    // While Syntra sits in the tray it needs no window contents: drop them and give memory back to Windows.
+    void Slim()
+    {
+        content.SuspendLayout();
+        foreach (Control c in content.Controls) c.Dispose();
+        content.Controls.Clear();
+        content.ResumeLayout();
+        currentControl = null;
+        Bg.ClearCache();
+        GC.Collect(2, GCCollectionMode.Aggressive, true, true);
+        GC.WaitForPendingFinalizers();
+        try { EmptyWorkingSet(Process.GetCurrentProcess().Handle); } catch { }
+    }
+
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        base.OnVisibleChanged(e);
+        if (!Visible) BeginInvoke(new Action(Slim));
+        else if (content.Controls.Count == 0) Show(currentPage);
+    }
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        if (WindowState == FormWindowState.Minimized) BeginInvoke(new Action(Slim));
+        else if (content.Controls.Count == 0 && Visible) Show(currentPage);
+    }
+
+    void ShowFromTray() { Show(); WindowState = FormWindowState.Normal; Activate(); if (content.Controls.Count == 0) Show(currentPage); }
 
     protected override void OnHandleCreated(EventArgs e)
     {
