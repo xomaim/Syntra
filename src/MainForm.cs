@@ -36,17 +36,25 @@ class MainForm : Form
 
     static bool IsChristmasTime() { var d = DateTime.Now; return d.Month == 12 || (d.Month == 1 && d.Day <= 6); }
 
+    // Christmas mode is on for everyone from 1 December to 6 January and can't be switched off.
+    // Your own theme is put away and given back automatically afterwards.
     void UpdateSeason()
     {
-        Snow.On = S.ChristmasMode ?? IsChristmasTime();
-        // the first time Christmas mode turns on each year, switch to the Christmas theme (you can change it back)
-        if (Snow.On && S.XmasThemeYear != DateTime.Now.Year && Theme.Current.Name is "Midnight" or "Graphite")
+        Snow.On = IsChristmasTime();
+        if (Snow.On && Theme.Current.Name != "Christmas")
         {
-            S.XmasThemeYear = DateTime.Now.Year;
-            var xmas = Theme.Presets.First(t => t.Name == "Christmas");
-            Theme.Use(xmas); S.AppTheme = Theme.Current.Clone(); S.Save();
+            S.PreXmasTheme ??= Theme.Current.Clone();
+            Theme.Use(Theme.Presets.First(t => t.Name == "Christmas"));
+            S.Save();
             ApplyThemeColours();
         }
+        else if (!Snow.On && S.PreXmasTheme != null)
+        {
+            Theme.Use(S.PreXmasTheme); S.AppTheme = Theme.Current.Clone(); S.PreXmasTheme = null; S.Save();
+            ApplyThemeColours();
+        }
+        Icon = MakeIcon();
+        tray.Icon = Icon;
         logo.Invalidate();
         Invalidate(true);
         if (Snow.On) snowTimer.Start(); else snowTimer.Stop();
@@ -497,6 +505,11 @@ class MainForm : Form
 
     static Icon MakeIcon()
     {
+        if (Snow.On && LogoTile.XmasLogo is Image xl)
+        {
+            using var small = new Bitmap(xl, new Size(64, 64));
+            return Icon.FromHandle(small.GetHicon());
+        }
         using var bmp = new Bitmap(32, 32);
         using (var g = Graphics.FromImage(bmp))
         {
@@ -1055,7 +1068,10 @@ class MainForm : Form
         var page = Ui.Page();
         page.Controls.Add(Ui.Header("Customize", "Themes and backgrounds for Syntra. Game colour lives on Display."));
 
+        if (Snow.On)
+            page.Controls.Add(Ui.Card("Christmas", "Syntra is dressed up for Christmas until 6 January. Your own theme comes back automatically after that."));
         var themes = Ui.Card("Theme", $"Now: {Theme.Current.Name}");
+        themes.Visible = !Snow.On;
         foreach (var t in Theme.Presets)
         {
             var tt = t;
@@ -1066,6 +1082,7 @@ class MainForm : Form
         page.Controls.Add(themes);
 
         var own = Ui.Card("Make it yours", "Pick your own accent colour, or share themes as small .json files.");
+        own.Visible = !Snow.On;
         own.Controls.Add(Ui.Btn("Accent colour…", () =>
         {
             using var d = new ColorDialog { Color = Theme.Accent, FullOpen = true };
@@ -1127,10 +1144,6 @@ class MainForm : Form
         bg.Controls.Add(dim);
         page.Controls.Add(bg);
 
-        var xmas = Ui.Card("Christmas mode", "Snow behind the panels and a Santa hat on the logo. Turns on by itself in December.");
-        xmas.Controls.Add(Ui.Toggle("Christmas mode", Snow.On, v => { S.ChristmasMode = v; S.Save(); UpdateSeason(); }));
-        xmas.Controls.Add(Ui.Btn("Use the Christmas theme", () => UseTheme(Theme.Presets.First(t => t.Name == "Christmas")), true));
-        page.Controls.Add(xmas);
 
         var win = Ui.Card("Window");
         var op = new DarkSlider("See-through window", 60, 100, S.WindowOpacity, 100, 400) { Format = v => $"{v:0}%" };

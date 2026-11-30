@@ -824,6 +824,22 @@ class NavIcon : Control
 
 class LogoTile : Control
 {
+    static Image? xmas;
+    public static Image? XmasLogo
+    {
+        get
+        {
+            if (xmas != null) return xmas;
+            try
+            {
+                using var st = typeof(LogoTile).Assembly.GetManifestResourceStream("xmas.png");
+                if (st != null) { using var raw = Image.FromStream(st); xmas = new Bitmap(raw); }
+            }
+            catch { }
+            return xmas;
+        }
+    }
+
     public LogoTile()
     {
         Size = new Size(40, 40);
@@ -837,6 +853,12 @@ class LogoTile : Control
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+        if (Snow.On && XmasLogo is Image xl)
+        {
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.DrawImage(xl, new Rectangle(0, 0, Width, Height));
+            return;
+        }
         using var b = new SolidBrush(Theme.Accent);
         using var path = Gfx.Round(new RectangleF(0, 0, Width - 1, Height - 1), 11);
         g.FillPath(b, path);
@@ -844,7 +866,6 @@ class LogoTile : Control
         using var tb = new SolidBrush(Theme.AccentText);
         var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         g.DrawString("S", f, tb, new RectangleF(0, 1, Width, Height), sf);
-        if (Snow.On) SantaHat(g, Width);
     }
 
     public static void SantaHat(Graphics g, int w)

@@ -9,7 +9,9 @@ namespace Syntra;
 static class DiscordConfig
 {
     public const string AppId = "1576403502211801179";
-    public const string Logo = "https://raw.githubusercontent.com/xomaim/Syntra/main/docs/site/img/logo.png";
+    const string NormalLogo = "https://raw.githubusercontent.com/xomaim/Syntra/main/docs/site/img/logo.png";
+    const string XmasLogo = "https://raw.githubusercontent.com/xomaim/Syntra/main/docs/site/img/logo-xmas.png";
+    public static string Logo => Snow.On ? XmasLogo : NormalLogo;
     public const string Site = "https://raw.githack.com/xomaim/Syntra/main/docs/site/index.html";
     public const string Download = "https://github.com/xomaim/Syntra/releases/latest/download/Syntra.exe";
     public static bool On => AppId.Length > 0;

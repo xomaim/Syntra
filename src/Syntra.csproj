@@ -32,6 +32,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="xmas.png" LogicalName="xmas.png" />
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
     <RuntimeHostConfigurationOption Include="System.GC.RetainVM" Value="false" />
   </ItemGroup>
